@@ -137,7 +137,7 @@ import { esc, isAdult as sdkIsAdult, memberColor, initial, hubConfirm, searchMat
 import { sendHubNotification, hubAppUrl } from "/hub-sdk.js";
 import {
   toMinutes, minutesToLabel, isConfirmed, needsMyConfirmation,
-  computeBalances, entryTerms, claimCount, isFull, canClaim, claimErrorMessage, searchableFields,
+  computeBalances, entryTerms, sameEntry, claimCount, isFull, canClaim, claimErrorMessage, searchableFields,
   buildCalendarEvents, outcomeUnknown, storedDiffers, SAVED_AS_FIRST, failureLine,
 } from "./logic.js";
 
@@ -415,15 +415,16 @@ async function confirmEntry(id) {
   let locked = true;
   try {
     if (DB) {
-      // Read it again first: a confirmation is for the length on the card that
-      // was pressed, so an entry that reads differently by now is shown as it
-      // is instead. The hub makes the same comparison (409 below) for a change
-      // that lands after this read.
+      // Read it again first: a confirmation is for the card that was pressed,
+      // so an entry that reads differently by now is shown as it is instead.
+      // An entry cannot be edited, but its sitter can delete it and log another
+      // under the same id. The hub compares the length too (409 below), for a
+      // change that lands after this read.
       await loadData();
       const now = entries.find(e => e.id === id);
       const agr = agreementsById.get(id);
       const nowTerms = now && entryTerms(now, agr);
-      if (!now || nowTerms.changed || nowTerms.minutes !== minutes || !needsMyConfirmation(now, agr, me?.id)) {
+      if (!now || nowTerms.changed || nowTerms.minutes !== minutes || !sameEntry(entry, now) || !needsMyConfirmation(now, agr, me?.id)) {
         showError(ENTRY_CHANGED);
         return;
       }

@@ -49,7 +49,7 @@
           "action": "db",
           "as": "sitter",
           "sql": "UPDATE app_babysitting_coop__ledger_entries SET minutes = 999 WHERE id = 'l1'",
-          "expect": { "status": 200 }
+          "expect": { "status": 403 }
         },
         {
           "action": "db",
@@ -211,11 +211,12 @@
         {
           "action": "db",
           "as": "sitter",
-          "sql": "UPDATE app_babysitting_coop__ledger_entries SET minutes = 600 WHERE id = 'l9' RETURNING id",
-          "expect": {
-            "status": 200,
-            "rowCount": 1
-          }
+          "sql": "UPDATE app_babysitting_coop__ledger_entries SET minutes = 600 WHERE id = 'l9'",
+          "expect": { "status": 403 }
+        },
+        {
+          "action": "seedRaw",
+          "sql": "UPDATE app_babysitting_coop__ledger_entries SET minutes = 600 WHERE id = 'l9'"
         },
         {
           "action": "db",
@@ -253,6 +254,223 @@
           "expect": {
             "status": 403,
             "errorIncludes": "endpoint"
+          }
+        }
+      ]
+    },
+    {
+      "name": "once confirmed, neither party can change or remove an entry, and nobody can ever change who it is between; a pending one can still be withdrawn",
+      "members": {
+        "sitter": "adult",
+        "parent": "adult"
+      },
+      "steps": [
+        {
+          "action": "seedRaw",
+          "sql": "INSERT INTO app_babysitting_coop__ledger_entries (id, sitter_id, sitter_name, parent_id, parent_name, minutes, occurred_on, created_at) VALUES ('done', ?, 'Sitter', ?, 'Parent', 90, '2026-01-01', '2026-01-01T00:00:00Z')",
+          "params": [
+            "{{sitter}}",
+            "{{parent}}"
+          ]
+        },
+        {
+          "action": "seedRaw",
+          "sql": "INSERT INTO app_babysitting_coop__ledger_agreements (id, sitter_id, parent_id, sitter_agreed, parent_agreed, status, locked_at, updated_at, minutes) VALUES ('done', ?, ?, 1, 1, 'locked', NULL, '2026-01-02T00:00:00Z', 90)",
+          "params": [
+            "{{sitter}}",
+            "{{parent}}"
+          ]
+        },
+        {
+          "action": "seedRaw",
+          "sql": "INSERT INTO app_babysitting_coop__ledger_entries (id, sitter_id, sitter_name, parent_id, parent_name, minutes, occurred_on, created_at) VALUES ('open', ?, 'Sitter', ?, 'Parent', 90, '2026-01-01', '2026-01-01T00:00:00Z')",
+          "params": [
+            "{{sitter}}",
+            "{{parent}}"
+          ]
+        },
+        {
+          "action": "seedRaw",
+          "sql": "INSERT INTO app_babysitting_coop__ledger_agreements (id, sitter_id, parent_id, sitter_agreed, parent_agreed, status, locked_at, updated_at, minutes) VALUES ('open', ?, ?, 1, 0, 'pending', NULL, '2026-01-02T00:00:00Z', 90)",
+          "params": [
+            "{{sitter}}",
+            "{{parent}}"
+          ]
+        },
+        {
+          "action": "db",
+          "as": "parent",
+          "sql": "UPDATE app_babysitting_coop__ledger_entries SET sitter_id = ? WHERE id = 'done'",
+          "params": [
+            "{{parent}}"
+          ],
+          "expect": {
+            "status": 403
+          }
+        },
+        {
+          "action": "db",
+          "as": "parent",
+          "sql": "UPDATE app_babysitting_coop__ledger_entries SET sitter_id = ? WHERE id = 'open'",
+          "params": [
+            "{{parent}}"
+          ],
+          "expect": {
+            "status": 403
+          }
+        },
+        {
+          "action": "db",
+          "as": "sitter",
+          "sql": "UPDATE app_babysitting_coop__ledger_entries SET parent_id = ? WHERE id = 'open'",
+          "params": [
+            "{{sitter}}"
+          ],
+          "expect": {
+            "status": 403
+          }
+        },
+        {
+          "action": "db",
+          "as": "parent",
+          "sql": "UPDATE app_babysitting_coop__ledger_entries SET occurred_on = '2020-01-01' WHERE id = 'open'",
+          "expect": {
+            "status": 403
+          }
+        },
+        {
+          "action": "db",
+          "as": "parent",
+          "sql": "UPDATE app_babysitting_coop__ledger_entries SET note = 'No credit owed' WHERE id = 'open'",
+          "expect": {
+            "status": 403
+          }
+        },
+        {
+          "action": "db",
+          "as": "parent",
+          "sql": "UPDATE app_babysitting_coop__ledger_entries SET sitter_name = 'Someone else' WHERE id = 'open'",
+          "expect": {
+            "status": 403
+          }
+        },
+        {
+          "action": "db",
+          "as": "sitter",
+          "sql": "UPDATE app_babysitting_coop__ledger_entries SET parent_name = 'Someone else' WHERE id = 'open'",
+          "expect": {
+            "status": 403
+          }
+        },
+        {
+          "action": "db",
+          "as": "sitter",
+          "sql": "UPDATE app_babysitting_coop__ledger_entries SET minutes = 999 WHERE id = 'open'",
+          "expect": {
+            "status": 403
+          }
+        },
+        {
+          "action": "db",
+          "as": "parent",
+          "sql": "UPDATE app_babysitting_coop__ledger_entries SET request_id = 'x' WHERE id = 'open'",
+          "expect": {
+            "status": 403
+          }
+        },
+        {
+          "action": "db",
+          "as": "parent",
+          "sql": "UPDATE app_babysitting_coop__ledger_entries SET created_at = '2020-01-01' WHERE id = 'open'",
+          "expect": {
+            "status": 403
+          }
+        },
+        {
+          "action": "db",
+          "as": "parent",
+          "sql": "UPDATE app_babysitting_coop__ledger_entries SET minutes = 1 WHERE id = 'done'",
+          "expect": {
+            "status": 403
+          }
+        },
+        {
+          "action": "db",
+          "as": "parent",
+          "sql": "DELETE FROM app_babysitting_coop__ledger_entries WHERE id = 'done'",
+          "expect": {
+            "status": 200
+          }
+        },
+        {
+          "action": "db",
+          "as": "sitter",
+          "sql": "DELETE FROM app_babysitting_coop__ledger_entries WHERE id = 'done'",
+          "expect": {
+            "status": 200
+          }
+        },
+        {
+          "action": "db",
+          "as": "sitter",
+          "sql": "SELECT sitter_id, parent_id, minutes FROM app_babysitting_coop__ledger_entries WHERE id = 'done'",
+          "expect": {
+            "status": 200,
+            "rowCount": 1,
+            "rowsContain": [
+              {
+                "sitter_id": "scn-sitter",
+                "parent_id": "scn-parent",
+                "minutes": 90
+              }
+            ]
+          }
+        },
+        {
+          "action": "db",
+          "as": "sitter",
+          "sql": "SELECT sitter_id, parent_id, minutes FROM app_babysitting_coop__ledger_entries WHERE id = 'open'",
+          "expect": {
+            "status": 200,
+            "rowCount": 1,
+            "rowsContain": [
+              {
+                "sitter_id": "scn-sitter",
+                "parent_id": "scn-parent",
+                "minutes": 90
+              }
+            ]
+          }
+        },
+        {
+          "action": "db",
+          "as": "sitter",
+          "sql": "SELECT status FROM app_babysitting_coop__ledger_agreements WHERE id = 'done'",
+          "expect": {
+            "status": 200,
+            "rowCount": 1,
+            "rowsContain": [
+              {
+                "status": "locked"
+              }
+            ]
+          }
+        },
+        {
+          "action": "db",
+          "as": "sitter",
+          "sql": "DELETE FROM app_babysitting_coop__ledger_entries WHERE id = 'open'",
+          "expect": {
+            "status": 200
+          }
+        },
+        {
+          "action": "db",
+          "as": "sitter",
+          "sql": "SELECT id FROM app_babysitting_coop__ledger_entries WHERE id = 'open'",
+          "expect": {
+            "status": 200,
+            "rowCount": 0
           }
         }
       ]

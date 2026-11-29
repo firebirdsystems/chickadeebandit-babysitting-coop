@@ -131,6 +131,13 @@ export function entryTerms(entry, agreement) {
   return { minutes: snap, recorded: true, changed: pending && snap !== entry.minutes };
 }
 
+/** Whether two reads of an entry show the same sitting: who, when, how long and
+ *  the note. Everything its card says, so everything a confirmation is for. */
+export function sameEntry(a, b) {
+  return ["sitter_id", "sitter_name", "parent_id", "parent_name", "minutes", "occurred_on", "note"]
+    .every((key) => (a?.[key] ?? null) === (b?.[key] ?? null));
+}
+
 function bump(map, partnerId, partnerName, delta) {
   const cur = map.get(partnerId) || { partnerId, partnerName, net: 0 };
   cur.net += delta;

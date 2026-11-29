@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   toMinutes, minutesToLabel, entryStatus, isConfirmed, needsMyConfirmation,
-  computeBalances, entryTerms, claimCount, isFull, canClaim, claimErrorMessage, canLogHours, searchableFields,
+  computeBalances, entryTerms, sameEntry, claimCount, isFull, canClaim, claimErrorMessage, canLogHours, searchableFields,
   buildCalendarEvents, CALENDAR_EXPORT_HORIZON_DAYS, CALENDAR_EXPORT_MAX_EVENTS,
 } from "../src/logic.js";
 
@@ -251,5 +251,17 @@ describe("buildCalendarEvents", () => {
 
   it("horizon is half a year — a co-op is arranged a season ahead at most", () => {
     expect(CALENDAR_EXPORT_HORIZON_DAYS).toBe(180);
+  });
+});
+
+describe("sameEntry", () => {
+  const entry = { sitter_id: "s", sitter_name: "Sit", parent_id: "p", parent_name: "Par", minutes: 90, occurred_on: "2026-01-01", note: null };
+  it("is false when anything the card shows differs", () => {
+    expect(sameEntry(entry, { ...entry, note: undefined, created_at: "later" })).toBe(true);
+    for (const change of [{ minutes: 60 }, { occurred_on: "2020-01-01" }, { note: "x" }, { sitter_name: "y" },
+      { parent_name: "y" }, { sitter_id: "z" }, { parent_id: "z" }]) {
+      expect(sameEntry(entry, { ...entry, ...change })).toBe(false);
+    }
+    expect(sameEntry(entry, undefined)).toBe(false);
   });
 });

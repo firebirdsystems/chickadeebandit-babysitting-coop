@@ -29,7 +29,25 @@
     "ledger_entries": {
       "kind": "party_scoped",
       "member_columns": ["sitter_id", "parent_id"],
-      "self_column": "sitter_id"
+      "self_column": "sitter_id",
+      "frozen_when": {
+        "parent_table": "ledger_agreements",
+        "fk_column": "id",
+        "status_column": "status",
+        "locked_values": ["locked"]
+      },
+      "column_write_acls": {
+        "id": { "writable_by": [], "actions": ["update"] },
+        "sitter_id": { "writable_by": [], "actions": ["update"] },
+        "parent_id": { "writable_by": [], "actions": ["update"] },
+        "sitter_name": { "writable_by": [], "actions": ["update"] },
+        "parent_name": { "writable_by": [], "actions": ["update"] },
+        "minutes": { "writable_by": [], "actions": ["update"] },
+        "occurred_on": { "writable_by": [], "actions": ["update"] },
+        "note": { "writable_by": [], "actions": ["update"] },
+        "request_id": { "writable_by": [], "actions": ["update"] },
+        "created_at": { "writable_by": [], "actions": ["update"] }
+      }
     },
     "ledger_agreements": {
       "kind": "endpoint_only",
